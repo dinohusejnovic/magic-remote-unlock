@@ -39,20 +39,40 @@
   <pre id="log"></pre>
 </main>
 <script>
-  var SVC = 'luna://io.github.dinohusejnovic.magicremoteunlock.service/';
+  var SVC_ID = 'io.github.dinohusejnovic.magicremoteunlock.service';
+  var SVC = 'luna://' + SVC_ID + '/';
+  var HBC = 'luna://org.webosbrew.hbchannel.service/';
+  var elevateTried = false;
   function $(id) { return document.getElementById(id); }
   var pointerOn = true;
-  function call(method, cb, params) {
+  function lunaCall(uri, cb, params) {
     var bridge = new PalmServiceBridge();
     bridge.onservicecallback = function (raw) {
       var r; try { r = JSON.parse(raw); } catch (e) { r = { returnValue: false, errorText: 'bad reply' }; }
       cb(r);
     };
-    bridge.call(SVC + method, JSON.stringify(params || {}));
+    bridge.call(uri, JSON.stringify(params || {}));
+  }
+  function call(method, cb, params) { lunaCall(SVC + method, cb, params); }
+  // The Homebrew Channel doesn't elevate services on its own: the app has to ask it to, through
+  // its elevateService method. The running (unprivileged) service process then has to exit so
+  // the next call starts it again as root.
+  function elevate() {
+    elevateTried = true;
+    $('msg').textContent = 'Asking the Homebrew Channel to run the service as root…';
+    lunaCall(HBC + 'elevateService', function (r) {
+      if (!r.returnValue) {
+        $('msg').textContent = 'Could not elevate the service: ' + (r.errorText || 'request failed') +
+          '. Make sure the Homebrew Channel is installed and the TV is rooted.';
+        return;
+      }
+      call('restart', function () { setTimeout(refresh, 2000); });
+    }, { id: SVC_ID });
   }
   function show(r) {
     if (!r.returnValue) { $('msg').textContent = r.errorText || 'Request failed'; return; }
-    $('msg').textContent = r.root ? '' : 'Service is not elevated. Open the Homebrew Channel, find this app and elevate it (or reinstall it from there).';
+    if (!r.root && !elevateTried) { elevate(); return; }
+    $('msg').textContent = r.root ? '' : 'The service is still not running as root. Restart the TV and open this app again.';
     $('root').textContent = r.root ? 'yes' : 'no';
     $('enabled').textContent = r.enabled ? 'yes' : 'no';
     $('active').textContent = r.active ? 'yes' : 'no (applies after Enable, or on next boot)';

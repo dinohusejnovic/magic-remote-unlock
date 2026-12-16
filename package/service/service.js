@@ -1,5 +1,6 @@
 // Installs / removes the boot script that unlocks older Magic Remotes.
-// Needs root: the Homebrew Channel elevates this service (rootRequired).
+// Needs root: the app asks the Homebrew Channel to elevate this service (elevateService),
+// then calls restart so the service starts again with the new permissions.
 const Service = require('webos-service');
 const fs = require('fs');
 const path = require('path');
@@ -51,6 +52,13 @@ try {
 } catch (e) { /* best effort */ }
 
 service.register('status', (message) => message.respond(status()));
+
+// After elevation the process that is running keeps its old permissions. Exit, and the next
+// call starts the service again as root.
+service.register('restart', (message) => {
+  message.respond({ returnValue: true });
+  setTimeout(() => process.exit(0), 100);
+});
 
 service.register('enable', (message) => {
   if (!isRoot()) return fail(message, 'Service is not running as root', 1);

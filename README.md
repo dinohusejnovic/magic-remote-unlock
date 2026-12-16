@@ -36,7 +36,8 @@ patch script needs `python3`, which webOS 10 has.
 2. Choose "Add repository" and enter
    `https://raw.githubusercontent.com/dinohusejnovic/magic-remote-unlock/main/repository.json`
 3. Go back to the app list, install "Magic Remote Unlock" and open it.
-4. Press Enable. The package needs root, so the Homebrew Channel will offer to elevate its service.
+4. Press Enable. The service needs root. The first time you open the app, it asks the Homebrew
+   Channel to elevate it.
 
 The same app has a **Turn pointer off** button. Use it to switch the pointer off and on again.
 
